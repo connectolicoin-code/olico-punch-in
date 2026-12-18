@@ -9,9 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>
-  /* ============ CONFIG ============
-     Paste your Google Apps Script Web App URL between the quotes.
-     Leave it empty to run in DEMO mode (data stays in this browser only). */
+  /* The Google Apps Script Web App URL (HR account) */
   const API_URL = 'https://script.google.com/macros/s/AKfycbwcam_AikEc1qIm4BsCRcAngc5chNc_-SGNz4KsPYBnebJZWx7fcsOfd8pfCgpTHAb6/exec';
 </script>
 <style>
@@ -33,7 +31,6 @@
   .brand{font-weight:700;font-size:26px;letter-spacing:-.5px;color:var(--maroon);line-height:1}
   .brand small{display:block;font-size:11px;font-weight:500;letter-spacing:.4px;color:var(--muted);margin-top:4px;text-transform:uppercase}
   .link{color:var(--maroon);font-weight:500;font-size:14px;padding:8px 4px}
-  .demo{background:var(--amber-l);color:#6b4a07;border-radius:12px;padding:10px 14px;font-size:12.5px;margin-bottom:16px;line-height:1.5}
   h1{font-size:24px;font-weight:600;letter-spacing:-.3px;margin-bottom:4px}
   h2{font-size:16px;font-weight:600;margin:26px 0 10px}
   .muted{color:var(--muted);font-size:14px}
@@ -113,6 +110,36 @@
   @keyframes sp{to{transform:rotate(360deg)}}
   .center{text-align:center;padding:60px 0}
   .foot{text-align:center;margin-top:28px}
+  .chips{grid-template-columns:repeat(5,1fr)}
+  @media(max-width:520px){.chips{grid-template-columns:repeat(3,1fr)}}
+  .p-leave{background:#E6EEF9;color:#2F5D9E}
+  .p-pending{background:var(--amber-l);color:var(--amber)}
+  .p-approved{background:var(--green-l);color:var(--green)}
+  .p-rejected{background:var(--red-l);color:var(--red)}
+  .seg{display:flex;background:var(--grey-l);border-radius:12px;padding:4px;margin-top:16px}
+  .seg button{flex:1;padding:9px;border-radius:9px;font-weight:500;font-size:14px;color:var(--muted)}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .hint{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.5}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+  .tile{background:var(--cream);border-radius:14px;padding:12px 10px;text-align:center}
+  .tile b{display:block;font-size:22px;font-weight:600;line-height:1.2}
+  .tile span{font-size:11.5px;color:var(--muted);line-height:1.3;display:block;margin-top:2px}
+  .alert-box{background:var(--red-l);border-radius:14px;padding:16px;margin:14px 0 4px;color:var(--red);font-size:14.5px;line-height:1.5}
+  .info{background:#E6EEF9;color:#2F5D9E;border-radius:12px;padding:12px 14px;font-size:13.5px;margin-top:14px}
+  .chiprow{display:flex;gap:8px;flex-wrap:wrap}
+  .chiprow button{border-radius:999px;padding:9px 14px;font-size:14px;font-weight:500;box-shadow:inset 0 0 0 1.5px var(--line);background:#fff}
+  .chiprow button.on{background:var(--maroon);color:#fff;box-shadow:none}
+  .check{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:14px}
+  .check input{width:18px;height:18px;accent-color:var(--maroon)}
+  .mini{font-size:12.5px;font-weight:500;padding:6px 10px;border-radius:9px}
+  .ok{background:var(--green-l);color:var(--green)}
+  .no{background:var(--red-l);color:var(--red)}
+  .badge{display:inline-block;min-width:18px;padding:1px 6px;border-radius:999px;background:var(--red);color:#fff;font-size:11px;margin-left:6px;line-height:16px}
+  .tag{font-size:11.5px;font-weight:500;color:var(--red)}
+  .section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:26px 0 10px}
+  .section-head h2{margin:0}
+  .note-line{font-size:13px;color:var(--muted);margin:-4px 0 12px}
+  td .actions{display:flex;gap:6px}
 </style>
 </head>
 <body>
@@ -122,6 +149,7 @@
 <script>
 const TZ = 'Asia/Kolkata';
 const LS_ME = 'olico_punch_me';
+const T_CL = 'CL', T_EM = 'Emergency/Medical', T_WFH = 'WFH';
 
 /* ---------------- tiny DOM helper (all text via textContent) ---------------- */
 function h(tag, attrs, ...kids) {
@@ -131,6 +159,7 @@ function h(tag, attrs, ...kids) {
     if (k === 'class') el.className = v;
     else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
     else if (k === 'value') el.value = v;
+    else if (k === 'checked') el.checked = !!v;
     else el.setAttribute(k, v === true ? '' : v);
   }
   for (const c of kids.flat()) if (c != null && c !== false) el.append(c instanceof Node ? c : document.createTextNode(String(c)));
@@ -146,6 +175,9 @@ const fmtTime = ms => ms ? new Date(ms).toLocaleTimeString('en-IN', { timeZone: 
 const hhmm = ms => ms ? new Date(ms).toLocaleTimeString('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }) : '';
 const fmtDay = d => new Date(d + 'T12:00:00+05:30').toLocaleDateString('en-IN', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short' });
 const dur = min => { min = Math.max(0, Math.round(min)); return Math.floor(min / 60) + 'h ' + String(min % 60).padStart(2, '0') + 'm'; };
+const num = n => (Math.round(n * 100) / 100).toString();
+const rupees = n => '₹' + Math.round(n).toLocaleString('en-IN');
+const dayWord = n => num(n) + ' day' + (n === 1 ? '' : 's');
 function workedMin(r, now) {
   if (!r || !r.inT) return 0;
   const end = r.outT || now;
@@ -158,10 +190,11 @@ function greet() {
   return hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
 }
 const initials = n => n.split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase();
+const typeLabel = t => t === T_CL ? 'Casual leave (CL)' : t === T_EM ? 'Emergency / Medical' : t === T_WFH ? 'Work from home' : t;
+const statusPill = s => h('span', { class: 'pill p-' + String(s).toLowerCase() }, s);
 
 /* ---------------- API ---------------- */
 async function api(fn, ...args) {
-  if (!API_URL) { await new Promise(r => setTimeout(r, 180)); return JSON.parse(JSON.stringify(Demo[fn](...args))); }
   let res;
   try {
     res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }) });
@@ -172,17 +205,35 @@ async function api(fn, ...args) {
 }
 
 /* ---------------- state ---------------- */
-const S = { names: [], me: load(LS_ME), status: null, admin: null, tab: 'live', ym: ymd(new Date()).slice(0, 7), live: null, month: null, view: 'login', pickName: null };
+const S = { names: [], me: load(LS_ME), status: null, admin: null, tab: 'live', ym: ymd(new Date()).slice(0, 7),
+  live: null, month: null, leaves: null, view: 'login', mode: 'Office', pending: 0 };
 let ticker = null;
 
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2800); }
 function mount(...nodes) { const r = $('root'); r.replaceChildren(...nodes); }
 function loading() { mount(h('div', { class: 'center' }, h('span', { class: 'spin' }))); }
 function header(right) {
   return h('div', { class: 'top' }, h('div', { class: 'brand' }, 'olico', h('small', {}, 'Team Punch-In')), right || h('span'));
 }
-function demoNote() {
-  return API_URL ? null : h('div', { class: 'demo' }, 'Demo mode — nothing is saved to Google Sheets yet. Every staff PIN is 1111 and the admin PIN is 123456.');
+function modal(...content) {
+  const bg = h('div', { class: 'modal-bg' });
+  const box = h('div', { class: 'modal' }, ...content);
+  bg.append(box);
+  bg.addEventListener('click', e => { if (e.target === bg) bg.remove(); });
+  document.body.append(bg);
+  return { close: () => bg.remove(), box };
+}
+/** Pop-up asking to confirm; resolves true/false. */
+function confirmBox(title, message, yes, no) {
+  return new Promise(resolve => {
+    let m;
+    const done = v => { m.close(); resolve(v); };
+    m = modal(
+      h('h1', { style: 'font-size:20px' }, title),
+      h('div', { class: 'alert-box' }, message),
+      h('button', { class: 'btn b-main', onclick: () => done(true) }, yes),
+      h('button', { class: 'btn', style: 'color:var(--muted);font-weight:500', onclick: () => done(false) }, no));
+  });
 }
 
 /* ================= LOGIN ================= */
@@ -194,7 +245,6 @@ async function showLogin() {
   }
   mount(h('div', { class: 'wrap' },
     header(h('button', { class: 'link', onclick: showAdminPin }, 'Admin')),
-    demoNote(),
     h('h1', {}, greet() + ' 👋'),
     h('p', { class: 'muted' }, 'Tap your name to punch in.'),
     h('div', { class: 'names' }, S.names.map(n => h('button', { class: 'name-btn', onclick: () => showPin(n) }, h('span', { class: 'av' }, initials(n)), n)))
@@ -217,7 +267,7 @@ function pinPad({ title, sub, len, onSubmit, onBack }) {
     }
   };
   draw();
-  const keys = ['1','2','3','4','5','6','7','8','9','cancel','0','back'];
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'cancel', '0', 'back'];
   const node = h('div', { class: 'wrap' },
     header(),
     h('div', { class: 'pin-wrap' },
@@ -259,9 +309,11 @@ async function refreshMe() {
 
 function showHome() {
   S.view = 'home';
-  const st = S.status, r = st.today, now = Date.now();
+  const st = S.status, r = st.today, now = Date.now(), L = st.leave;
   const state = !r ? 'absent' : r.outT ? 'out' : r.breakSince ? 'break' : 'in';
   const pillTxt = { absent: 'Not punched in', in: 'Working', break: 'On break', out: 'Done for today' }[state];
+  const onLeaveToday = !r && L.todayApproved.some(t => t !== T_WFH);
+  const wfhApproved = L.todayApproved.indexOf(T_WFH) >= 0;
 
   const noteBox = h('textarea', { id: 'note', rows: 3, maxlength: 300, placeholder: 'e.g. NOGRAV reel edits, Riga shoot planning…', value: r ? r.note : '' });
   const saved = h('div', { class: 'saved', id: 'saved' });
@@ -269,16 +321,20 @@ function showHome() {
   const act = async (action, btn) => {
     btn.disabled = true;
     try {
-      S.status = await api('punch', S.me.name, S.me.pin, action, noteBox.value);
-      toast({ in: 'Punched in. Have a great day!', out: 'Punched out. See you tomorrow!', breakStart: 'Break started', breakEnd: 'Welcome back!' }[action]);
+      S.status = await api('punch', S.me.name, S.me.pin, action, noteBox.value, S.mode);
+      toast({ in: S.mode === 'WFH' && !wfhApproved ? 'Punched in (WFH sent for approval)' : 'Punched in. Have a great day!', out: 'Punched out. See you tomorrow!', breakStart: 'Break started', breakEnd: 'Welcome back!' }[action]);
       showHome();
     } catch (e) { toast(e.message); btn.disabled = false; }
   };
   const B = (label, cls, action) => { const b = h('button', { class: 'btn ' + cls }, label); b.onclick = () => act(action, b); return b; };
 
-  let buttons;
-  if (state === 'absent') buttons = B('Punch In', 'b-main', 'in');
-  else if (state === 'in') buttons = h('div', { class: 'row2' }, B('Start Break', 'b-soft', 'breakStart'), B('Punch Out', 'b-main', 'out'));
+  let buttons, modeBox = null;
+  if (state === 'absent') {
+    modeBox = h('div', {},
+      h('div', { class: 'seg' }, ['Office', 'WFH'].map(m => h('button', { class: S.mode === m ? 'on' : '', onclick: () => { S.mode = m; showHome(); } }, m === 'WFH' ? 'Work from home' : 'Office'))),
+      S.mode === 'WFH' && !wfhApproved ? h('div', { class: 'hint' }, 'WFH needs approval. A request will go to the admin when you punch in.') : null);
+    buttons = B('Punch In', 'b-main', 'in');
+  } else if (state === 'in') buttons = h('div', { class: 'row2' }, B('Start Break', 'b-soft', 'breakStart'), B('Punch Out', 'b-main', 'out'));
   else if (state === 'break') buttons = h('div', { class: 'row2' }, B('End Break', 'b-green', 'breakEnd'), B('Punch Out', 'b-line', 'out'));
   else buttons = null;
 
@@ -294,33 +350,112 @@ function showHome() {
 
   mount(h('div', { class: 'wrap' },
     header(h('button', { class: 'link', onclick: () => { store(LS_ME); S.me = null; showLogin(); } }, 'Not ' + st.name + '?')),
-    demoNote(),
     h('h1', {}, greet() + ', ' + st.name),
     h('p', { class: 'muted', id: 'today' }, new Date().toLocaleDateString('en-IN', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' })),
     h('div', { class: 'clock', id: 'clock' }, fmtTime(now)),
     st.openPrev && st.openPrev.length ? h('div', { class: 'warn' }, 'You forgot to punch out on ' + st.openPrev.map(fmtDay).join(', ') + '. Please ask the admin to fix it.') : null,
+    onLeaveToday ? h('div', { class: 'info' }, 'You are on approved leave today. Enjoy your day off!') : null,
     h('div', { class: 'card status' },
-      h('span', { class: 'pill p-' + state }, pillTxt),
+      h('span', { class: 'pill p-' + state }, pillTxt), r && r.mode === 'WFH' ? h('span', { class: 'pill p-leave', style: 'margin-left:6px' }, 'WFH') : null,
       r ? h('div', { class: 'worked', id: 'worked' }, dur(workedMin(r, now))) : h('div', { class: 'worked', style: 'color:var(--muted)' }, '0h 00m'),
       h('div', { class: 'muted' }, r ? (r.outT ? 'worked today' : 'worked so far') : 'Office starts at ' + to12(st.officeStart)),
       r ? h('div', { class: 'stats' },
         h('span', {}, 'In ', h('b', {}, fmtTime(r.inT)), r.late === 'Yes' ? h('span', { class: 'late' }, ' · Late') : null),
         r.outT ? h('span', {}, 'Out ', h('b', {}, fmtTime(r.outT))) : null,
         h('span', {}, 'Breaks ', h('b', { id: 'brk' }, dur(r.breakMin + (r.breakSince && !r.outT ? (now - r.breakSince) / 60000 : 0))))) : null,
+      modeBox,
       h('label', { class: 'lbl', for: 'note' }, 'What are you working on today?'),
       noteBox, saveNote, saved,
       buttons
     ),
+    leaveCard(L),
     h('h2', {}, 'Last few days'),
     h('div', { class: 'list' }, st.recent.length ? st.recent.map(x => h('div', { class: 'li' },
       h('div', { class: 'grow' },
-        h('div', { class: 't' }, fmtDay(x.date), x.late === 'Yes' ? h('span', { class: 'late', style: 'font-size:12px' }, '  Late') : null),
+        h('div', { class: 't' }, fmtDay(x.date), x.mode === 'WFH' ? h('span', { class: 'tag', style: 'color:#2F5D9E' }, '  WFH') : null, x.late === 'Yes' ? h('span', { class: 'tag' }, '  Late') : null),
         h('div', { class: 's' }, fmtTime(x.inT) + ' – ' + (x.outT ? fmtTime(x.outT) : 'no punch-out') + (x.note ? ' · ' + x.note : ''))),
       h('div', { class: 'r' }, x.outT ? dur(x.hours * 60) : '—'))) : h('div', { class: 'empty' }, 'Your history will show up here.'))
   ));
   startTick();
 }
 function to12(t) { if (!/^\d{1,2}:\d{2}$/.test(t || '')) return t || ''; const [H, M] = t.split(':').map(Number); return ((H % 12) || 12) + ':' + String(M).padStart(2, '0') + (H < 12 ? ' AM' : ' PM'); }
+
+function leaveCard(L) {
+  const list = L.requests.length ? h('div', { class: 'list', style: 'margin-top:14px;box-shadow:none;border:1px solid var(--line)' }, L.requests.map(l => h('div', { class: 'li' },
+    h('div', { class: 'grow' },
+      h('div', { class: 't' }, fmtDay(l.date), l.portion === 0.5 ? h('span', { class: 'tag', style: 'color:var(--muted)' }, '  Half day') : null),
+      h('div', { class: 's' }, typeLabel(l.type) + (l.reason ? ' · ' + l.reason : '')),
+      l.status === 'Approved' && l.unpaid > 0 ? h('div', { class: 'tag' }, 'Unpaid: ' + dayWord(l.unpaid) + ' (salary deduction)') : null),
+    h('div', { class: 'r' }, statusPill(l.status),
+      l.status === 'Pending' ? h('div', {}, h('button', { class: 'link', style: 'font-size:12.5px;padding:4px 0', onclick: e => cancelReq(l, e.target) }, 'Cancel')) : null)))) :
+    h('p', { class: 'hint' }, 'No leave or WFH requests yet.');
+  return h('div', { class: 'card', style: 'margin-top:16px' },
+    h('div', { class: 'section-head', style: 'margin:0' }, h('h2', {}, 'Leaves & WFH'), L.pending ? h('span', { class: 'pill p-pending' }, L.pending + ' pending') : null),
+    h('div', { class: 'tiles' },
+      h('div', { class: 'tile' }, h('b', {}, num(L.clBalance)), h('span', {}, 'CL left', h('br'), '(max ' + L.clMax + ')')),
+      h('div', { class: 'tile' }, h('b', {}, num(L.emLeft)), h('span', {}, 'Emergency / Medical left this month')),
+      h('div', { class: 'tile' }, h('b', {}, num(L.wfhThisMonth)), h('span', {}, 'WFH days this month'))),
+    L.unpaidThisMonth > 0 ? h('div', { class: 'warn' }, 'Unpaid leave this month: ' + dayWord(L.unpaidThisMonth) + '. This will be deducted from your salary.') : null,
+    h('button', { class: 'btn b-soft', onclick: () => leaveForm(null) }, 'Request leave or WFH'),
+    list);
+}
+
+async function cancelReq(l, btn) {
+  btn.disabled = true;
+  try { S.status = await api('cancelLeave', S.me.name, S.me.pin, l.id); toast('Request cancelled'); showHome(); }
+  catch (e) { toast(e.message); btn.disabled = false; }
+}
+
+/** Leave form. forAdmin: {names} to add an approved leave for someone. */
+function leaveForm(forAdmin) {
+  const today = ymd(new Date());
+  const f = { type: T_CL, from: today, to: today, half: false, reason: '', name: forAdmin ? forAdmin.names[0] : null };
+  let m;
+  const err = h('div', { class: 'err', style: 'margin-top:10px' });
+  const body = h('div');
+  const draw = () => {
+    const single = f.from === f.to;
+    if (!single) f.half = false;
+    body.replaceChildren(...[
+      forAdmin ? [h('label', { class: 'lbl' }, 'Team member'), h('select', { class: 'inp', onchange: e => f.name = e.target.value }, forAdmin.names.map(n => h('option', { value: n, selected: n === f.name }, n)))] : null,
+      h('label', { class: 'lbl' }, 'Type'),
+      h('div', { class: 'chiprow' }, [T_CL, T_EM, T_WFH].map(t => h('button', { class: f.type === t ? 'on' : '', onclick: () => { f.type = t; draw(); } }, typeLabel(t)))),
+      f.type === T_WFH ? h('p', { class: 'hint' }, 'WFH is only allowed with approval.') : null,
+      h('div', { class: 'row2' },
+        h('div', {}, h('label', { class: 'lbl' }, 'From'), h('input', { class: 'inp', type: 'date', value: f.from, onchange: e => { f.from = e.target.value; if (!f.to || f.to < f.from) f.to = f.from; draw(); } })),
+        h('div', {}, h('label', { class: 'lbl' }, 'To'), h('input', { class: 'inp', type: 'date', value: f.to, min: f.from, onchange: e => { f.to = e.target.value || f.from; draw(); } }))),
+      single ? h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: f.half, onchange: e => f.half = e.target.checked }), 'Half day') : h('p', { class: 'hint' }, 'Sundays and holidays in between are skipped automatically.'),
+      h('label', { class: 'lbl' }, 'Reason'),
+      h('input', { class: 'inp', type: 'text', maxlength: 300, value: f.reason, placeholder: 'Optional', oninput: e => f.reason = e.target.value })
+    ].flat().filter(x => x != null && x !== false));
+  };
+  draw();
+  const submit = h('button', { class: 'btn b-main' }, forAdmin ? 'Add as approved' : 'Send for approval');
+  submit.onclick = async () => {
+    submit.disabled = true; err.textContent = '';
+    const req = { type: f.type, from: f.from, to: f.to || f.from, half: f.half, reason: f.reason, name: f.name };
+    try {
+      if (forAdmin) {
+        const res = await api('adminAddLeave', S.admin, req);
+        m.close();
+        if (res.unpaid > 0) await confirmBox('Unpaid leave', f.name + ': ' + res.message.replace('your', 'their').replace('your', 'their'), 'OK', 'Close');
+        toast('Leave added'); showAdmin();
+        return;
+      }
+      let res = await api('requestLeave', S.me.name, S.me.pin, req, false);
+      if (res.needsConfirm) {
+        const go = await confirmBox('⚠️ Unpaid leave', res.message, 'Yes, send request', 'Go back');
+        if (!go) { submit.disabled = false; return; }
+        res = await api('requestLeave', S.me.name, S.me.pin, req, true);
+      }
+      S.status = res; m.close(); toast('Request sent for approval'); showHome();
+    } catch (e) { err.textContent = e.message; submit.disabled = false; }
+  };
+  m = modal(h('h1', { style: 'font-size:20px' }, forAdmin ? 'Add leave / WFH' : 'Request leave or WFH'),
+    h('p', { class: 'muted' }, forAdmin ? 'This is added as already approved.' : 'Your request goes to the admin for approval.'),
+    body, err, submit,
+    h('button', { class: 'btn', style: 'color:var(--muted);font-weight:500', onclick: () => m.close() }, 'Cancel'));
+}
 
 function startTick() {
   stopTick();
@@ -346,26 +481,37 @@ function showAdminPin() {
 async function showAdmin() {
   S.view = 'admin';
   const body = h('div', {}, h('div', { class: 'center' }, h('span', { class: 'spin' })));
+  const tabs = [['live', 'Who’s in now'], ['leaves', 'Leaves'], ['month', 'Monthly & pay']];
   mount(h('div', { class: 'wrap wide' },
     header(h('button', { class: 'link', onclick: () => { S.admin = null; S.me ? refreshMe() : showLogin(); } }, 'Exit admin')),
-    demoNote(),
     h('h1', { style: 'margin-bottom:16px' }, 'Team attendance'),
-    h('div', { class: 'tabs' },
-      ['live', 'month'].map(t => h('button', { class: 'tab' + (S.tab === t ? ' on' : ''), onclick: () => { S.tab = t; showAdmin(); } }, t === 'live' ? 'Who’s in now' : 'Monthly'))),
+    h('div', { class: 'tabs' }, tabs.map(([t, label]) => h('button', { class: 'tab' + (S.tab === t ? ' on' : ''), onclick: () => { S.tab = t; showAdmin(); } },
+      label, t === 'leaves' && S.pending ? h('span', { class: 'badge' }, S.pending) : null))),
     body));
   try {
-    if (S.tab === 'live') { S.live = await api('adminLive', S.admin); body.replaceChildren(renderLive()); }
+    if (S.tab === 'live') { S.live = await api('adminLive', S.admin); body.replaceChildren(renderLive()); updateBadge(S.live.pending); }
+    else if (S.tab === 'leaves') { S.leaves = await api('adminLeaves', S.admin, S.ym); body.replaceChildren(renderLeaves()); updateBadge(S.leaves.pending.length); }
     else { S.month = await api('adminMonth', S.admin, S.ym); body.replaceChildren(renderMonth()); }
   } catch (e) { body.replaceChildren(h('div', { class: 'warn' }, e.message)); }
 }
+function updateBadge(n) {
+  if (S.pending === n) return;
+  S.pending = n;
+  const tab = document.querySelectorAll('.tab')[1];
+  if (tab) tab.replaceChildren('Leaves', n ? h('span', { class: 'badge' }, n) : '');
+}
+function monthPicker() {
+  return h('input', { class: 'inp', type: 'month', value: S.ym, onchange: e => { if (e.target.value) { S.ym = e.target.value; showAdmin(); } } });
+}
 
 function renderLive() {
-  const L = S.live, now = L.now, c = { in: 0, break: 0, out: 0, absent: 0 };
+  const L = S.live, now = L.now, c = { in: 0, break: 0, out: 0, leave: 0, absent: 0 };
   L.list.forEach(x => c[x.state]++);
-  const label = { in: 'Working', break: 'On break', out: 'Punched out', absent: 'Not in' };
+  const label = { in: 'Working', break: 'On break', out: 'Punched out', leave: 'On leave', absent: 'Not in' };
   return h('div', {},
     h('div', { class: 'chips' },
-      [['in', 'Working'], ['break', 'On break'], ['out', 'Left'], ['absent', 'Not in']].map(([k, t]) => h('div', { class: 'chip' }, h('b', {}, c[k]), h('span', {}, t)))),
+      [['in', 'Working'], ['break', 'On break'], ['out', 'Left'], ['leave', 'On leave'], ['absent', 'Not in']].map(([k, t]) => h('div', { class: 'chip' }, h('b', {}, c[k]), h('span', {}, t)))),
+    L.pending ? h('div', { class: 'info', style: 'margin:0 0 14px;cursor:pointer', onclick: () => { S.tab = 'leaves'; showAdmin(); } }, L.pending + ' leave/WFH request' + (L.pending === 1 ? '' : 's') + ' waiting for your approval →') : null,
     h('div', { class: 'toolbar' },
       h('span', { class: 'muted' }, fmtDay(L.date) + ' · updated ' + fmtTime(now)),
       h('button', { class: 'sbtn b-soft', onclick: showAdmin }, 'Refresh')),
@@ -373,44 +519,108 @@ function renderLive() {
       h('span', { class: 'av' }, initials(x.name)),
       h('div', { class: 'grow' },
         h('div', { class: 't' }, x.name),
-        h('div', { class: 's' }, x.rec ? ('In ' + fmtTime(x.rec.inT) + (x.rec.late === 'Yes' ? ' (late)' : '') + (x.rec.outT ? ' · Out ' + fmtTime(x.rec.outT) : '') + (x.rec.note ? ' · ' + x.rec.note : '')) : 'No punch yet')),
+        h('div', { class: 's' }, x.rec ? ((x.rec.mode === 'WFH' ? 'WFH · ' : '') + 'In ' + fmtTime(x.rec.inT) + (x.rec.late === 'Yes' ? ' (late)' : '') + (x.rec.outT ? ' · Out ' + fmtTime(x.rec.outT) : '') + (x.rec.note ? ' · ' + x.rec.note : '')) :
+          x.leave ? typeLabel(x.leave.type) + (x.leave.portion === 0.5 ? ' (half day)' : '') : 'No punch yet')),
       h('div', { class: 'r' },
         h('span', { class: 'pill p-' + x.state }, label[x.state]),
         x.rec ? h('div', { class: 's', style: 'margin-top:4px' }, dur(workedMin(x.rec, now))) : null))))
   );
 }
 
+async function decide(l, decision, btn) {
+  if (decision === 'Delete' && !confirm('Delete this ' + l.type + ' entry for ' + l.name + ' on ' + fmtDay(l.date) + '?')) return;
+  btn.disabled = true;
+  try { await api('adminDecide', S.admin, l.id, decision); toast(decision === 'Delete' ? 'Deleted' : decision); showAdmin(); }
+  catch (e) { toast(e.message); btn.disabled = false; }
+}
+
+function renderLeaves() {
+  const D = S.leaves;
+  const bal = {}; D.balances.forEach(b => bal[b.name] = b);
+  const pendingList = D.pending.length ? h('div', { class: 'list' }, D.pending.map(l => {
+    const b = bal[l.name];
+    const warn = b && ((l.type === T_CL && b.clBalance != null && b.clBalance < l.portion) || (l.type === T_EM && b.emLeft < l.portion));
+    return h('div', { class: 'li' },
+      h('span', { class: 'av' }, initials(l.name)),
+      h('div', { class: 'grow' },
+        h('div', { class: 't' }, l.name + ' · ' + fmtDay(l.date) + (l.portion === 0.5 ? ' (half)' : '')),
+        h('div', { class: 's' }, typeLabel(l.type) + (l.reason ? ' · ' + l.reason : '')),
+        warn ? h('div', { class: 'tag' }, 'Over balance: approving makes this unpaid') : null),
+      h('div', { class: 'actions', style: 'display:flex;gap:6px' },
+        h('button', { class: 'mini ok', onclick: e => decide(l, 'Approved', e.target) }, 'Approve'),
+        h('button', { class: 'mini no', onclick: e => decide(l, 'Rejected', e.target) }, 'Reject')));
+  })) : h('div', { class: 'list' }, h('div', { class: 'empty' }, 'Nothing waiting for approval 🎉'));
+
+  return h('div', {},
+    h('div', { class: 'section-head', style: 'margin-top:0' }, h('h2', {}, 'Waiting for approval')),
+    pendingList,
+    h('div', { class: 'section-head' }, h('h2', {}, 'Balances'), h('div', { class: 'toolbar', style: 'margin:0' }, monthPicker(),
+      h('button', { class: 'sbtn b-main', onclick: () => leaveForm({ names: D.names }) }, '+ Add leave'))),
+    h('p', { class: 'note-line' }, 'CL: ' + D.policy.clPerMonth + '/month, carries forward up to ' + D.policy.clMax + '. Emergency/Medical: ' + D.policy.emPerMonth + '/month, no carry forward. WFH only with approval.'),
+    h('div', { class: 'tbl-wrap' }, h('table', {},
+      h('thead', {}, h('tr', {}, ['Name', 'CL balance', 'Emergency left', 'WFH days', 'Unpaid leave'].map((t, i) => h('th', { class: i ? 'num' : '' }, t)))),
+      h('tbody', {}, D.balances.map(b => h('tr', {},
+        h('td', {}, b.name),
+        h('td', { class: 'num' }, b.clBalance == null ? '—' : num(b.clBalance)),
+        h('td', { class: 'num' }, num(b.emLeft)),
+        h('td', { class: 'num' }, num(b.wfh)),
+        h('td', { class: 'num' + (b.unpaid ? ' flag' : '') }, num(b.unpaid))))))),
+    h('h2', {}, 'All requests this month'),
+    D.month.length ? h('div', { class: 'tbl-wrap' }, h('table', {},
+      h('thead', {}, h('tr', {}, ['Date', 'Name', 'Type', 'Days', 'Status', 'Pay', 'Reason', ''].map(t => h('th', {}, t)))),
+      h('tbody', {}, D.month.map(l => h('tr', {},
+        h('td', {}, fmtDay(l.date)), h('td', {}, l.name), h('td', {}, typeLabel(l.type)), h('td', {}, num(l.portion)),
+        h('td', {}, statusPill(l.status)),
+        h('td', { class: l.unpaid > 0 ? 'flag' : '' }, l.status !== 'Approved' ? '—' : l.type === T_WFH ? 'Working' : l.unpaid > 0 ? 'Unpaid ' + num(l.unpaid) : 'Paid'),
+        h('td', { class: 'note' }, l.reason || ''),
+        h('td', {}, h('div', { class: 'actions' },
+          l.status !== 'Approved' ? h('button', { class: 'mini ok', onclick: e => decide(l, 'Approved', e.target) }, 'Approve') : null,
+          l.status !== 'Rejected' ? h('button', { class: 'mini no', onclick: e => decide(l, 'Rejected', e.target) }, 'Reject') : null,
+          h('button', { class: 'edit', style: 'font-size:12.5px', onclick: e => decide(l, 'Delete', e.target) }, 'Delete')))))))) :
+      h('div', { class: 'list' }, h('div', { class: 'empty' }, 'No requests this month.'))
+  );
+}
+
 function renderMonth() {
   const M = S.month;
-  const monthInp = h('input', { class: 'inp', type: 'month', value: M.ym, onchange: e => { if (e.target.value) { S.ym = e.target.value; showAdmin(); } } });
+  const hasPay = M.summary.some(s => s.salary > 0);
+  const cols = [['Name', s => h('b', { style: 'font-weight:500' }, s.name)], ['Present', s => s.days], ['WFH', s => s.wfh],
+    ['Hours', s => dur(s.hours * 60)], ['Late', s => s.late, s => s.late], ['CL', s => num(s.clUsed)], ['Emerg.', s => num(s.emUsed)],
+    ['Unpaid leave', s => num(s.unpaidLeave), s => s.unpaidLeave], ['Absent', s => num(s.absent), s => s.absent],
+    ['Missed out', s => s.missingOut, s => s.missingOut], ['Loss of pay', s => dayWord(s.lop), s => s.lop]];
   return h('div', {},
     h('div', { class: 'toolbar' },
-      monthInp,
-      h('button', { class: 'sbtn b-main', onclick: () => editEntry(null) }, '+ Add entry'),
+      monthPicker(),
+      h('button', { class: 'sbtn b-main', onclick: () => editEntry(null) }, '+ Add punch'),
       h('button', { class: 'sbtn b-soft', onclick: exportCSV }, 'Download CSV'),
-      API_URL ? h('button', { class: 'sbtn b-soft', onclick: makeReport }, 'Make Sheet report') : null),
+      h('button', { class: 'sbtn b-soft', onclick: makeReport }, 'Make Sheet report')),
+    h('p', { class: 'note-line' }, M.workingDays + ' working days this month' + (M.holidays.length ? ' · Holidays: ' + M.holidays.map(x => fmtDay(x.date) + ' ' + x.name).join(', ') : '') + '. Absent = a working day with no punch and no approved leave.'),
     h('div', { class: 'tbl-wrap' }, h('table', {},
-      h('thead', {}, h('tr', {}, ['Name', 'Days', 'Total hours', 'Avg / day', 'Late', 'Missed out'].map((t, i) => h('th', { class: i ? 'num' : '' }, t)))),
+      h('thead', {}, h('tr', {}, cols.map((c, i) => h('th', { class: i ? 'num' : '' }, c[0])))),
+      h('tbody', {}, M.summary.map(s => h('tr', {}, cols.map((c, i) => h('td', { class: (i ? 'num' : '') + (c[2] && c[2](s) ? ' flag' : '') }, c[1](s)))))))),
+    h('div', { class: 'section-head' }, h('h2', {}, 'Pay for ' + new Date(M.ym + '-15T12:00:00+05:30').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }))),
+    hasPay ? h('div', { class: 'tbl-wrap' }, h('table', {},
+      h('thead', {}, h('tr', {}, ['Name', 'Monthly salary', 'Per day', 'Loss of pay', 'Deduction', 'Net pay'].map((t, i) => h('th', { class: i ? 'num' : '' }, t)))),
       h('tbody', {}, M.summary.map(s => h('tr', {},
-        h('td', {}, h('b', { style: 'font-weight:500' }, s.name)),
-        h('td', { class: 'num' }, s.days),
-        h('td', { class: 'num' }, dur(s.hours * 60)),
-        h('td', { class: 'num' }, s.days ? dur(s.hours * 60 / s.days) : '—'),
-        h('td', { class: 'num' + (s.late ? ' flag' : '') }, s.late),
-        h('td', { class: 'num' + (s.missingOut ? ' flag' : '') }, s.missingOut)))))),
-    h('h2', {}, 'All entries'),
+        h('td', {}, s.name),
+        h('td', { class: 'num' }, s.salary ? rupees(s.salary) : '—'),
+        h('td', { class: 'num' }, s.salary ? rupees(s.perDay) : '—'),
+        h('td', { class: 'num' }, dayWord(s.lop)),
+        h('td', { class: 'num' + (s.deduction ? ' flag' : '') }, s.salary ? (s.deduction ? '− ' + rupees(s.deduction) : '₹0') : '—'),
+        h('td', { class: 'num' }, s.salary ? h('b', { style: 'font-weight:600' }, rupees(s.net)) : '—')))))) :
+      h('div', { class: 'list' }, h('div', { class: 'empty' }, 'Add each person’s monthly salary in the “Salary” tab of the HR Google Sheet to see pay and deductions here.')),
+    h('h2', {}, 'All punches'),
     M.records.length ? h('div', { class: 'tbl-wrap' }, h('table', {},
-      h('thead', {}, h('tr', {}, ['Date', 'Name', 'In', 'Out', 'Break', 'Hours', 'Note', ''].map(t => h('th', {}, t)))),
+      h('thead', {}, h('tr', {}, ['Date', 'Name', 'Mode', 'In', 'Out', 'Break', 'Hours', 'Note', ''].map(t => h('th', {}, t)))),
       h('tbody', {}, M.records.map(r => h('tr', {},
-        h('td', {}, fmtDay(r.date)),
-        h('td', {}, r.name),
+        h('td', {}, fmtDay(r.date)), h('td', {}, r.name), h('td', {}, r.mode),
         h('td', { class: r.late === 'Yes' ? 'flag' : '' }, fmtTime(r.inT)),
         h('td', { class: r.outT ? '' : 'flag' }, r.outT ? fmtTime(r.outT) : (r.date === ymd(new Date()) ? 'working' : 'missing')),
         h('td', {}, r.breakMin ? r.breakMin + 'm' : '—'),
         h('td', {}, r.hours === '' ? '—' : dur(r.hours * 60)),
         h('td', { class: 'note' }, r.note || ''),
         h('td', {}, h('button', { class: 'edit', onclick: () => editEntry(r) }, 'Edit'))))))) :
-      h('div', { class: 'list' }, h('div', { class: 'empty' }, 'No entries for this month yet.'))
+      h('div', { class: 'list' }, h('div', { class: 'empty' }, 'No punches this month yet.'))
   );
 }
 
@@ -422,140 +632,53 @@ function editEntry(r) {
     inTime: h('input', { class: 'inp', type: 'time', value: r ? hhmm(r.inT) : '10:30' }),
     outTime: h('input', { class: 'inp', type: 'time', value: r ? hhmm(r.outT) : '' }),
     breakMin: h('input', { class: 'inp', type: 'number', min: 0, step: 5, value: r ? r.breakMin : 0 }),
+    mode: h('select', { class: 'inp' }, ['Office', 'WFH'].map(m => h('option', { value: m, selected: r && r.mode === m }, m))),
     note: h('input', { class: 'inp', type: 'text', maxlength: 300, value: r ? r.note : '' })
   };
   const err = h('div', { class: 'err', style: 'margin-top:10px' });
-  const close = () => bg.remove();
-  const save = h('button', { class: 'btn b-main' }, isNew ? 'Add entry' : 'Save changes');
+  let m;
+  const save = h('button', { class: 'btn b-main' }, isNew ? 'Add punch' : 'Save changes');
   save.onclick = async () => {
     save.disabled = true; err.textContent = '';
     try {
-      await api('adminSave', S.admin, { id: r ? r.id : '', date: f.date.value, name: f.name.value, inTime: f.inTime.value, outTime: f.outTime.value, breakMin: f.breakMin.value, note: f.note.value });
-      close(); toast(isNew ? 'Entry added' : 'Entry updated'); showAdmin();
+      await api('adminSave', S.admin, { id: r ? r.id : '', date: f.date.value, name: f.name.value, inTime: f.inTime.value, outTime: f.outTime.value, breakMin: f.breakMin.value, note: f.note.value, mode: f.mode.value });
+      m.close(); toast(isNew ? 'Punch added' : 'Punch updated'); showAdmin();
     } catch (e) { err.textContent = e.message; save.disabled = false; }
   };
   const del = isNew ? null : h('button', { class: 'btn b-line', style: 'color:var(--red)', onclick: async () => {
-    if (!confirm('Delete this entry for ' + r.name + ' on ' + fmtDay(r.date) + '? This cannot be undone.')) return;
-    try { await api('adminDelete', S.admin, r.id); close(); toast('Entry deleted'); showAdmin(); } catch (e) { err.textContent = e.message; }
-  } }, 'Delete entry');
+    if (!confirm('Delete this punch for ' + r.name + ' on ' + fmtDay(r.date) + '? This cannot be undone.')) return;
+    try { await api('adminDelete', S.admin, r.id); m.close(); toast('Punch deleted'); showAdmin(); } catch (e) { err.textContent = e.message; }
+  } }, 'Delete punch');
   const L = (t, el) => [h('label', { class: 'lbl' }, t), el];
-  const bg = h('div', { class: 'modal-bg', onclick: e => { if (e.target === bg) close(); } },
-    h('div', { class: 'modal' },
-      h('h1', { style: 'font-size:20px' }, isNew ? 'Add an entry' : 'Fix entry'),
-      h('p', { class: 'muted' }, isNew ? 'For a day someone forgot to punch in.' : 'Correct a missed or wrong punch.'),
-      h('div', { class: 'row2' }, h('div', {}, L('Date', f.date)), h('div', {}, L('Team member', f.name))),
-      h('div', { class: 'row2' }, h('div', {}, L('Punch in', f.inTime)), h('div', {}, L('Punch out', f.outTime))),
-      L('Break (minutes)', f.breakMin), L('Note', f.note),
-      err, save, del,
-      h('button', { class: 'btn', style: 'color:var(--muted);font-weight:500', onclick: close }, 'Cancel')));
-  document.body.append(bg);
+  m = modal(
+    h('h1', { style: 'font-size:20px' }, isNew ? 'Add a punch' : 'Fix punch'),
+    h('p', { class: 'muted' }, isNew ? 'For a day someone forgot to punch in.' : 'Correct a missed or wrong punch.'),
+    h('div', { class: 'row2' }, h('div', {}, L('Date', f.date)), h('div', {}, L('Team member', f.name))),
+    h('div', { class: 'row2' }, h('div', {}, L('Punch in', f.inTime)), h('div', {}, L('Punch out', f.outTime))),
+    h('div', { class: 'row2' }, h('div', {}, L('Break (minutes)', f.breakMin)), h('div', {}, L('Mode', f.mode))),
+    L('Note', f.note),
+    err, save, del,
+    h('button', { class: 'btn', style: 'color:var(--muted);font-weight:500', onclick: () => m.close() }, 'Cancel'));
 }
 
 function exportCSV() {
   const M = S.month, q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-  const lines = [['Monthly summary', M.ym], [], ['Name', 'Days present', 'Total hours', 'Avg hours/day', 'Late days', 'Missing punch-outs', 'Total break (min)']];
-  M.summary.forEach(s => lines.push([s.name, s.days, s.hours, s.days ? (s.hours / s.days).toFixed(2) : 0, s.late, s.missingOut, s.breakMin]));
-  lines.push([], ['Date', 'Name', 'Punch in', 'Punch out', 'Break (min)', 'Hours', 'Late', 'Note']);
-  M.records.forEach(r => lines.push([r.date, r.name, fmtTime(r.inT), r.outT ? fmtTime(r.outT) : '', r.breakMin, r.hours, r.late, r.note]));
-  const csv = '﻿' + lines.map(l => l.map(q).join(',')).join('\r\n');
+  const lines = [['Monthly summary', M.ym, M.workingDays + ' working days'], [],
+    ['Name', 'Days present', 'WFH days', 'Total hours', 'Late days', 'CL used', 'Emergency/Medical used', 'Unpaid leave', 'Absent', 'Missing punch-outs', 'Loss of pay (days)', 'CL balance', 'Monthly salary', 'Per-day pay', 'Deduction', 'Net pay']];
+  M.summary.forEach(s => lines.push([s.name, s.days, s.wfh, s.hours, s.late, s.clUsed, s.emUsed, s.unpaidLeave, s.absent, s.missingOut, s.lop,
+    s.clBalance == null ? '' : s.clBalance, s.salary || '', s.salary ? s.perDay : '', s.salary ? s.deduction : '', s.salary ? s.net : '']));
+  lines.push([], ['Date', 'Name', 'Mode', 'Punch in', 'Punch out', 'Break (min)', 'Hours', 'Late', 'Note']);
+  M.records.forEach(r => lines.push([r.date, r.name, r.mode, fmtTime(r.inT), r.outT ? fmtTime(r.outT) : '', r.breakMin, r.hours, r.late, r.note]));
+  const csv = '\ufeff' + lines.map(l => l.map(q).join(',')).join('\r\n');
   const a = h('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), download: 'Olico attendance ' + M.ym + '.csv' });
   document.body.append(a); a.click(); a.remove();
 }
 async function makeReport(e) {
   e.target.disabled = true;
-  try { const r = await api('adminMakeReport', S.admin, S.ym); toast('Report tab created'); window.open(r.url, '_blank', 'noopener'); }
+  try { const r = await api('adminMakeReport', S.admin, S.ym); toast('Report tab created in the Sheet'); window.open(r.url, '_blank', 'noopener'); }
   catch (err) { toast(err.message); }
   e.target.disabled = false;
 }
-
-/* ================= DEMO BACKEND (used only when API_URL is empty) ================= */
-const Demo = (() => {
-  const KEY = 'olico_punch_demo_v1';
-  const TEAM = ['Shagun', 'Sumona', 'Dinesh', 'Vansh', 'Manthan', 'Arun'];
-  const at = (date, t) => new Date(date + 'T' + t + ':00+05:30').getTime();
-  const minsOfDay = ms => { const [H, M] = new Date(ms).toLocaleTimeString('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).split(':').map(Number); return H * 60 + M; };
-  let db = load(KEY);
-  if (!db) {
-    db = { staff: TEAM.map(n => ({ name: n, pin: '1111' })), adminPin: '123456', start: '10:30', att: [] };
-    const today = new Date(); let uid = 1;
-    for (let back = 12; back >= 1; back--) {
-      const d = new Date(today.getTime() - back * 864e5), date = ymd(d), wd = new Date(date + 'T12:00:00+05:30').getUTCDay();
-      if (wd === 0) continue;
-      TEAM.forEach((n, i) => {
-        if ((back + i) % 9 === 0) return;
-        const inM = 10 * 60 + 5 + ((back * 7 + i * 11) % 45), outM = 18 * 60 + 20 + ((back * 5 + i * 13) % 70), br = 30 + ((back + i) % 3) * 15;
-        const inT = at(date, String(Math.floor(inM / 60)).padStart(2, '0') + ':' + String(inM % 60).padStart(2, '0'));
-        const missing = back === 3 && i === 4;
-        const outT = missing ? null : at(date, String(Math.floor(outM / 60)).padStart(2, '0') + ':' + String(outM % 60).padStart(2, '0'));
-        db.att.push({ id: 'd' + uid++, date, name: n, inT, outT, breakSince: null, breakMin: br, note: ['Reel edits', 'Client calls', 'Carousel designs', 'Shoot planning', 'Story set', 'Ad creatives'][(back + i) % 6], late: inM > 630 ? 'Yes' : 'No', hours: outT ? Math.round(((outT - inT) / 60000 - br) / 60 * 100) / 100 : '' });
-      });
-    }
-    const t = ymd(today), now = Date.now();
-    const seedToday = (n, minsAgo, extra) => { const inT = now - minsAgo * 60000; db.att.push(Object.assign({ id: 'd' + uid++, date: t, name: n, inT, outT: null, breakSince: null, breakMin: 0, note: '', late: minsOfDay(inT) > 630 ? 'Yes' : 'No', hours: '' }, extra)); };
-    seedToday('Sumona', 190, { note: 'House of Riga carousel' });
-    seedToday('Dinesh', 165, { note: 'NOGRAV ad edits', breakMin: 20 });
-    seedToday('Vansh', 140, { breakSince: now - 12 * 60000, note: 'Pawgy stories' });
-    save();
-  }
-  function save() { store(KEY, db); }
-  const err = m => { throw new Error(m); };
-  const auth = (n, p) => { const s = db.staff.find(x => x.name === n); if (!s || s.pin !== String(p)) err('Wrong PIN. Please try again.'); };
-  const admin = p => { if (String(p) !== db.adminPin) err('Wrong admin PIN.'); };
-  const isLate = ms => { const [H, M] = db.start.split(':').map(Number); return minsOfDay(ms) > H * 60 + M; };
-  const hrs = (a, b, br) => Math.round(Math.max(0, (b - a) / 60000 - br) / 60 * 100) / 100;
-  const status = n => {
-    const t = ymd(new Date()), mine = db.att.filter(r => r.name === n);
-    return { name: n, today: mine.filter(r => r.date === t).pop() || null, openPrev: mine.filter(r => r.date < t && !r.outT).map(r => r.date),
-      recent: mine.filter(r => r.date !== t).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 7), officeStart: db.start, now: Date.now() };
-  };
-  return {
-    getStaffNames: () => db.staff.map(s => s.name),
-    login: (n, p) => (auth(n, p), { ok: true, name: n }),
-    getMyStatus: (n, p) => (auth(n, p), status(n)),
-    punch(n, p, action, note) {
-      auth(n, p); const now = Date.now(), t = ymd(new Date()), r = db.att.filter(x => x.name === n && x.date === t).pop();
-      note = String(note || '').slice(0, 300);
-      if (action === 'in') { if (r) err('You have already punched in today.'); db.att.push({ id: 'd' + Date.now(), date: t, name: n, inT: now, outT: null, breakSince: null, breakMin: 0, note, late: isLate(now) ? 'Yes' : 'No', hours: '' }); }
-      else {
-        if (!r) err('You have not punched in yet today.');
-        if (action === 'note') r.note = note;
-        else {
-          if (r.outT) err('You have already punched out today.');
-          if (action === 'breakStart') { if (r.breakSince) err('You are already on a break.'); r.breakSince = now; }
-          else if (action === 'breakEnd') { if (!r.breakSince) err('You are not on a break.'); r.breakMin += Math.round((now - r.breakSince) / 60000); r.breakSince = null; }
-          else if (action === 'out') { if (r.breakSince) { r.breakMin += Math.round((now - r.breakSince) / 60000); r.breakSince = null; } r.outT = now; r.hours = hrs(r.inT, now, r.breakMin); if (note.trim()) r.note = note; }
-        }
-      }
-      save(); return status(n);
-    },
-    adminLogin: p => (admin(p), { ok: true }),
-    adminLive(p) {
-      admin(p); const t = ymd(new Date());
-      return { date: t, now: Date.now(), list: db.staff.map(s => { const rec = db.att.filter(r => r.name === s.name && r.date === t).pop() || null; return { name: s.name, rec, state: !rec ? 'absent' : rec.outT ? 'out' : rec.breakSince ? 'break' : 'in' }; }) };
-    },
-    adminMonth(p, ym) {
-      admin(p); const t = ymd(new Date());
-      const recs = db.att.filter(r => r.date.startsWith(ym)).sort((a, b) => a.date === b.date ? a.name.localeCompare(b.name) : a.date < b.date ? 1 : -1);
-      const names = db.staff.map(s => s.name);
-      return { ym, records: recs, names, summary: names.map(n => { const m = recs.filter(r => r.name === n); return { name: n, days: new Set(m.map(r => r.date)).size, hours: Math.round(m.reduce((a, r) => a + (Number(r.hours) || 0), 0) * 100) / 100, late: m.filter(r => r.late === 'Yes').length, missingOut: m.filter(r => !r.outT && r.date !== t).length, breakMin: m.reduce((a, r) => a + r.breakMin, 0) }; }) };
-    },
-    adminSave(p, e) {
-      admin(p);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(e.date)) err('Pick a valid date.');
-      if (!e.inTime) err('Punch-in time is required.');
-      const inT = at(e.date, e.inTime), outT = e.outTime ? at(e.date, e.outTime) : null, br = Math.max(0, Math.round(Number(e.breakMin) || 0));
-      if (outT && outT <= inT) err('Punch-out must be after punch-in.');
-      let r = e.id ? db.att.find(x => x.id === e.id) : null;
-      if (e.id && !r) err('Entry not found.');
-      if (!r) { r = { id: 'd' + Date.now(), breakSince: null }; db.att.push(r); }
-      Object.assign(r, { date: e.date, name: e.name, inT, outT, breakMin: br, note: String(e.note || ''), late: isLate(inT) ? 'Yes' : 'No', hours: outT ? hrs(inT, outT, br) : '' });
-      if (outT) r.breakSince = null;
-      save(); return { ok: true };
-    },
-    adminDelete(p, id) { admin(p); const i = db.att.findIndex(x => x.id === id); if (i < 0) err('Entry not found.'); db.att.splice(i, 1); save(); return { ok: true }; },
-    adminMakeReport() { err('Reports need the Google Sheet connected.'); }
-  };
-})();
 
 /* ================= START ================= */
 (async () => {
