@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#7B1E2B">
-<title>Olico Punch-In</title>
+<meta name="apple-mobile-web-app-title" content="Olico HRMS">
+<meta name="application-name" content="Olico HRMS">
+<title>Olico HRMS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -140,6 +142,9 @@
   .section-head h2{margin:0}
   .note-line{font-size:13px;color:var(--muted);margin:-4px 0 12px}
   td .actions{display:flex;gap:6px}
+  .hday{width:44px;flex:none;text-align:center;background:var(--maroon-l);color:var(--maroon);border-radius:10px;padding:5px 0;line-height:1.1}
+  .hday b{display:block;font-size:17px;font-weight:600}
+  .hday span{font-size:11px;font-weight:500;text-transform:uppercase}
 </style>
 </head>
 <body>
@@ -147,6 +152,7 @@
 <div id="toast"></div>
 
 <script>
+const LOGO = 'data:image/png;base64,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';
 const TZ = 'Asia/Kolkata';
 const LS_ME = 'olico_punch_me';
 const T_CL = 'CL', T_EM = 'Emergency/Medical', T_WFH = 'WFH';
@@ -213,7 +219,7 @@ function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add
 function mount(...nodes) { const r = $('root'); r.replaceChildren(...nodes); }
 function loading() { mount(h('div', { class: 'center' }, h('span', { class: 'spin' }))); }
 function header(right) {
-  return h('div', { class: 'top' }, h('div', { class: 'brand' }, 'olico', h('small', {}, 'Team Punch-In')), right || h('span'));
+  return h('div', { class: 'top' }, h('div', { class: 'brand' }, h('img', { src: LOGO, alt: 'olico', style: 'height:40px;display:block' }), h('small', {}, 'HRMS Tool')), right || h('span'));
 }
 function modal(...content) {
   const bg = h('div', { class: 'modal-bg' });
@@ -246,7 +252,7 @@ async function showLogin() {
   mount(h('div', { class: 'wrap' },
     header(h('button', { class: 'link', onclick: showAdminPin }, 'Admin')),
     h('h1', {}, greet() + ' 👋'),
-    h('p', { class: 'muted' }, 'Tap your name to punch in.'),
+    h('p', { class: 'muted' }, 'Tap your name to continue.'),
     h('div', { class: 'names' }, S.names.map(n => h('button', { class: 'name-btn', onclick: () => showPin(n) }, h('span', { class: 'av' }, initials(n)), n)))
   ));
 }
@@ -311,7 +317,7 @@ function showHome() {
   S.view = 'home';
   const st = S.status, r = st.today, now = Date.now(), L = st.leave;
   const state = !r ? 'absent' : r.outT ? 'out' : r.breakSince ? 'break' : 'in';
-  const pillTxt = { absent: 'Not punched in', in: 'Working', break: 'On break', out: 'Done for today' }[state];
+  const pillTxt = { absent: 'Not logged in', in: 'Working', break: 'On break', out: 'Done for today' }[state];
   const onLeaveToday = !r && L.todayApproved.some(t => t !== T_WFH);
   const wfhApproved = L.todayApproved.indexOf(T_WFH) >= 0;
 
@@ -322,7 +328,7 @@ function showHome() {
     btn.disabled = true;
     try {
       S.status = await api('punch', S.me.name, S.me.pin, action, noteBox.value, S.mode);
-      toast({ in: S.mode === 'WFH' && !wfhApproved ? 'Punched in (WFH sent for approval)' : 'Punched in. Have a great day!', out: 'Punched out. See you tomorrow!', breakStart: 'Break started', breakEnd: 'Welcome back!' }[action]);
+      toast({ in: S.mode === 'WFH' && !wfhApproved ? 'Logged in (WFH sent for approval)' : 'Logged in. Have a great day!', out: 'Logged out. See you tomorrow!', breakStart: 'Break started', breakEnd: 'Welcome back!' }[action]);
       showHome();
     } catch (e) { toast(e.message); btn.disabled = false; }
   };
@@ -332,10 +338,10 @@ function showHome() {
   if (state === 'absent') {
     modeBox = h('div', {},
       h('div', { class: 'seg' }, ['Office', 'WFH'].map(m => h('button', { class: S.mode === m ? 'on' : '', onclick: () => { S.mode = m; showHome(); } }, m === 'WFH' ? 'Work from home' : 'Office'))),
-      S.mode === 'WFH' && !wfhApproved ? h('div', { class: 'hint' }, 'WFH needs approval. A request will go to the admin when you punch in.') : null);
-    buttons = B('Punch In', 'b-main', 'in');
-  } else if (state === 'in') buttons = h('div', { class: 'row2' }, B('Start Break', 'b-soft', 'breakStart'), B('Punch Out', 'b-main', 'out'));
-  else if (state === 'break') buttons = h('div', { class: 'row2' }, B('End Break', 'b-green', 'breakEnd'), B('Punch Out', 'b-line', 'out'));
+      S.mode === 'WFH' && !wfhApproved ? h('div', { class: 'hint' }, 'WFH needs approval. A request will go to the admin when you log in.') : null);
+    buttons = B('Log In', 'b-main', 'in');
+  } else if (state === 'in') buttons = h('div', { class: 'row2' }, B('Start Break', 'b-soft', 'breakStart'), B('Log Out', 'b-main', 'out'));
+  else if (state === 'break') buttons = h('div', { class: 'row2' }, B('End Break', 'b-green', 'breakEnd'), B('Log Out', 'b-line', 'out'));
   else buttons = null;
 
   let saveNote = null;
@@ -353,7 +359,8 @@ function showHome() {
     h('h1', {}, greet() + ', ' + st.name),
     h('p', { class: 'muted', id: 'today' }, new Date().toLocaleDateString('en-IN', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' })),
     h('div', { class: 'clock', id: 'clock' }, fmtTime(now)),
-    st.openPrev && st.openPrev.length ? h('div', { class: 'warn' }, 'You forgot to punch out on ' + st.openPrev.map(fmtDay).join(', ') + '. Please ask the admin to fix it.') : null,
+    st.openPrev && st.openPrev.length ? h('div', { class: 'warn' }, 'You did not log out on ' + st.openPrev.map(fmtDay).join(', ') + '. ',
+      h('button', { class: 'link', style: 'color:var(--red);text-decoration:underline;padding:0', onclick: () => missedForm(st.openPrev[0]) }, 'Request a fix')) : null,
     onLeaveToday ? h('div', { class: 'info' }, 'You are on approved leave today. Enjoy your day off!') : null,
     h('div', { class: 'card status' },
       h('span', { class: 'pill p-' + state }, pillTxt), r && r.mode === 'WFH' ? h('span', { class: 'pill p-leave', style: 'margin-left:6px' }, 'WFH') : null,
@@ -366,14 +373,17 @@ function showHome() {
       modeBox,
       h('label', { class: 'lbl', for: 'note' }, 'What are you working on today?'),
       noteBox, saveNote, saved,
-      buttons
+      buttons,
+      h('button', { class: 'link', style: 'display:block;margin:14px auto 0;font-size:13.5px', onclick: () => missedForm(null) }, 'Forgot to log in or out? Request a fix')
     ),
     leaveCard(L),
+    missedCard(st.missed || []),
+    holidayCard(st.holidays || []),
     h('h2', {}, 'Last few days'),
     h('div', { class: 'list' }, st.recent.length ? st.recent.map(x => h('div', { class: 'li' },
       h('div', { class: 'grow' },
         h('div', { class: 't' }, fmtDay(x.date), x.mode === 'WFH' ? h('span', { class: 'tag', style: 'color:#2F5D9E' }, '  WFH') : null, x.late === 'Yes' ? h('span', { class: 'tag' }, '  Late') : null),
-        h('div', { class: 's' }, fmtTime(x.inT) + ' – ' + (x.outT ? fmtTime(x.outT) : 'no punch-out') + (x.note ? ' · ' + x.note : ''))),
+        h('div', { class: 's' }, fmtTime(x.inT) + ' – ' + (x.outT ? fmtTime(x.outT) : 'no log-out') + (x.note ? ' · ' + x.note : ''))),
       h('div', { class: 'r' }, x.outT ? dur(x.hours * 60) : '—'))) : h('div', { class: 'empty' }, 'Your history will show up here.'))
   ));
   startTick();
@@ -457,6 +467,83 @@ function leaveForm(forAdmin) {
     h('button', { class: 'btn', style: 'color:var(--muted);font-weight:500', onclick: () => m.close() }, 'Cancel'));
 }
 
+
+/* ---------- missed log-in requests ---------- */
+function missedCard(list) {
+  if (!list.length) return null;
+  return h('div', { class: 'card', style: 'margin-top:16px' },
+    h('h2', { style: 'margin:0 0 4px' }, 'Missed log-in requests'),
+    h('div', { class: 'list', style: 'margin-top:10px;box-shadow:none;border:1px solid var(--line)' }, list.map(m => h('div', { class: 'li' },
+      h('div', { class: 'grow' },
+        h('div', { class: 't' }, fmtDay(m.date)),
+        h('div', { class: 's' }, missedTimes(m) + (m.reason ? ' · ' + m.reason : ''))),
+      h('div', { class: 'r' }, statusPill(m.status),
+        m.status === 'Pending' ? h('div', {}, h('button', { class: 'link', style: 'font-size:12.5px;padding:4px 0', onclick: e => cancelMissedReq(m, e.target) }, 'Cancel')) : null)))));
+}
+const to12h = t => to12(t) || '—';
+function missedTimes(m) {
+  return [m.inTime ? 'Log in ' + to12h(m.inTime) : null, m.outTime ? 'Log out ' + to12h(m.outTime) : null].filter(Boolean).join(' · ');
+}
+async function cancelMissedReq(m, btn) {
+  btn.disabled = true;
+  try { S.status = await api('cancelMissed', S.me.name, S.me.pin, m.id); toast('Request cancelled'); showHome(); }
+  catch (e) { toast(e.message); btn.disabled = false; }
+}
+function missedForm(date) {
+  const today = ymd(new Date());
+  const f = {
+    date: h('input', { class: 'inp', type: 'date', value: date || today, max: today }),
+    inTime: h('input', { class: 'inp', type: 'time', value: '' }),
+    outTime: h('input', { class: 'inp', type: 'time', value: '' }),
+    reason: h('input', { class: 'inp', type: 'text', maxlength: 300, placeholder: 'e.g. Phone battery died' })
+  };
+  const err = h('div', { class: 'err', style: 'margin-top:10px' });
+  let m;
+  const send = h('button', { class: 'btn b-main' }, 'Send for approval');
+  send.onclick = async () => {
+    send.disabled = true; err.textContent = '';
+    try {
+      S.status = await api('requestMissed', S.me.name, S.me.pin, { date: f.date.value, inTime: f.inTime.value, outTime: f.outTime.value, reason: f.reason.value });
+      m.close(); toast('Request sent for approval'); showHome();
+    } catch (e) { err.textContent = e.message; send.disabled = false; }
+  };
+  const L = (t, el) => [h('label', { class: 'lbl' }, t), el];
+  m = modal(
+    h('h1', { style: 'font-size:20px' }, 'Request a missed log-in'),
+    h('p', { class: 'muted' }, 'Forgot to log in or out? Enter the correct time. The admin will approve it and your attendance will be updated.'),
+    L('Date', f.date),
+    h('div', { class: 'row2' }, h('div', {}, L('Log-in time', f.inTime)), h('div', {}, L('Log-out time', f.outTime))),
+    h('p', { class: 'hint' }, 'Fill only the one you missed, or both.'),
+    L('Reason', f.reason),
+    err, send,
+    h('button', { class: 'btn', style: 'color:var(--muted);font-weight:500', onclick: () => m.close() }, 'Cancel'));
+}
+
+/* ---------- holiday calendar ---------- */
+function holidayCard(hols) {
+  if (!hols.length) return null;
+  const today = ymd(new Date());
+  const upcoming = hols.filter(x => x.date >= today);
+  let showAll = false;
+  const box = h('div');
+  const draw = () => {
+    const list = showAll ? hols : upcoming.slice(0, 5);
+    box.replaceChildren(
+      h('div', { class: 'list', style: 'margin-top:10px;box-shadow:none;border:1px solid var(--line)' }, list.length ? list.map((x, i) => h('div', { class: 'li', style: x.date < today ? 'opacity:.45' : '' },
+        h('div', { class: 'hday' }, h('b', {}, new Date(x.date + 'T12:00:00+05:30').toLocaleDateString('en-IN', { timeZone: TZ, day: 'numeric' })),
+          h('span', {}, new Date(x.date + 'T12:00:00+05:30').toLocaleDateString('en-IN', { timeZone: TZ, month: 'short' }))),
+        h('div', { class: 'grow' }, h('div', { class: 't' }, x.name),
+          h('div', { class: 's' }, new Date(x.date + 'T12:00:00+05:30').toLocaleDateString('en-IN', { timeZone: TZ, weekday: 'long' }) + ', ' + x.date.slice(0, 4))),
+        x.date === (upcoming[0] || {}).date ? h('span', { class: 'pill p-approved' }, 'Next') : null)) : h('div', { class: 'empty' }, 'No more holidays this year.')),
+      hols.length > list.length || showAll ? h('button', { class: 'link', style: 'display:block;margin:10px auto 0;font-size:13.5px', onclick: () => { showAll = !showAll; draw(); } }, showAll ? 'Show upcoming only' : 'See full holiday list (' + hols.length + ')') : null);
+  };
+  draw();
+  return h('div', { class: 'card', style: 'margin-top:16px' },
+    h('h2', { style: 'margin:0 0 4px' }, 'Holiday calendar'),
+    h('p', { class: 'hint', style: 'margin:0' }, 'Office is closed on these days. Sundays are always off.'),
+    box);
+}
+
 function startTick() {
   stopTick();
   ticker = setInterval(() => {
@@ -481,7 +568,7 @@ function showAdminPin() {
 async function showAdmin() {
   S.view = 'admin';
   const body = h('div', {}, h('div', { class: 'center' }, h('span', { class: 'spin' })));
-  const tabs = [['live', 'Who’s in now'], ['leaves', 'Leaves'], ['month', 'Monthly & pay']];
+  const tabs = [['live', 'Who’s in now'], ['leaves', 'Requests'], ['month', 'Monthly & pay']];
   mount(h('div', { class: 'wrap wide' },
     header(h('button', { class: 'link', onclick: () => { S.admin = null; S.me ? refreshMe() : showLogin(); } }, 'Exit admin')),
     h('h1', { style: 'margin-bottom:16px' }, 'Team attendance'),
@@ -498,7 +585,7 @@ function updateBadge(n) {
   if (S.pending === n) return;
   S.pending = n;
   const tab = document.querySelectorAll('.tab')[1];
-  if (tab) tab.replaceChildren('Leaves', n ? h('span', { class: 'badge' }, n) : '');
+  if (tab) tab.replaceChildren('Requests', n ? h('span', { class: 'badge' }, n) : '');
 }
 function monthPicker() {
   return h('input', { class: 'inp', type: 'month', value: S.ym, onchange: e => { if (e.target.value) { S.ym = e.target.value; showAdmin(); } } });
@@ -507,11 +594,11 @@ function monthPicker() {
 function renderLive() {
   const L = S.live, now = L.now, c = { in: 0, break: 0, out: 0, leave: 0, absent: 0 };
   L.list.forEach(x => c[x.state]++);
-  const label = { in: 'Working', break: 'On break', out: 'Punched out', leave: 'On leave', absent: 'Not in' };
+  const label = { in: 'Working', break: 'On break', out: 'Logged out', leave: 'On leave', absent: 'Not in' };
   return h('div', {},
     h('div', { class: 'chips' },
       [['in', 'Working'], ['break', 'On break'], ['out', 'Left'], ['leave', 'On leave'], ['absent', 'Not in']].map(([k, t]) => h('div', { class: 'chip' }, h('b', {}, c[k]), h('span', {}, t)))),
-    L.pending ? h('div', { class: 'info', style: 'margin:0 0 14px;cursor:pointer', onclick: () => { S.tab = 'leaves'; showAdmin(); } }, L.pending + ' leave/WFH request' + (L.pending === 1 ? '' : 's') + ' waiting for your approval →') : null,
+    L.pending ? h('div', { class: 'info', style: 'margin:0 0 14px;cursor:pointer', onclick: () => { S.tab = 'leaves'; showAdmin(); } }, L.pending + ' request' + (L.pending === 1 ? '' : 's') + ' waiting for your approval →') : null,
     h('div', { class: 'toolbar' },
       h('span', { class: 'muted' }, fmtDay(L.date) + ' · updated ' + fmtTime(now)),
       h('button', { class: 'sbtn b-soft', onclick: showAdmin }, 'Refresh')),
@@ -520,7 +607,7 @@ function renderLive() {
       h('div', { class: 'grow' },
         h('div', { class: 't' }, x.name),
         h('div', { class: 's' }, x.rec ? ((x.rec.mode === 'WFH' ? 'WFH · ' : '') + 'In ' + fmtTime(x.rec.inT) + (x.rec.late === 'Yes' ? ' (late)' : '') + (x.rec.outT ? ' · Out ' + fmtTime(x.rec.outT) : '') + (x.rec.note ? ' · ' + x.rec.note : '')) :
-          x.leave ? typeLabel(x.leave.type) + (x.leave.portion === 0.5 ? ' (half day)' : '') : 'No punch yet')),
+          x.leave ? typeLabel(x.leave.type) + (x.leave.portion === 0.5 ? ' (half day)' : '') : 'Not logged in yet')),
       h('div', { class: 'r' },
         h('span', { class: 'pill p-' + x.state }, label[x.state]),
         x.rec ? h('div', { class: 's', style: 'margin-top:4px' }, dur(workedMin(x.rec, now))) : null))))
@@ -534,10 +621,28 @@ async function decide(l, decision, btn) {
   catch (e) { toast(e.message); btn.disabled = false; }
 }
 
+async function decideMissed(m, decision, btn) {
+  if (decision === 'Delete' && !confirm('Delete this missed log-in request from ' + m.name + '?')) return;
+  btn.disabled = true;
+  try { await api('adminDecideMissed', S.admin, m.id, decision); toast(decision === 'Approved' ? 'Approved and attendance updated' : decision === 'Delete' ? 'Deleted' : decision); showAdmin(); }
+  catch (e) { toast(e.message); btn.disabled = false; }
+}
+function missedRow(m) {
+  return h('div', { class: 'li' },
+    h('span', { class: 'av' }, initials(m.name)),
+    h('div', { class: 'grow' },
+      h('div', { class: 't' }, m.name + ' · ' + fmtDay(m.date)),
+      h('div', { class: 's' }, 'Missed log-in · ' + missedTimes(m) + (m.reason ? ' · ' + m.reason : ''))),
+    h('div', { class: 'actions', style: 'display:flex;gap:6px' },
+      h('button', { class: 'mini ok', onclick: e => decideMissed(m, 'Approved', e.target) }, 'Approve'),
+      h('button', { class: 'mini no', onclick: e => decideMissed(m, 'Rejected', e.target) }, 'Reject')));
+}
+
 function renderLeaves() {
   const D = S.leaves;
   const bal = {}; D.balances.forEach(b => bal[b.name] = b);
-  const pendingList = D.pending.length ? h('div', { class: 'list' }, D.pending.map(l => {
+  const mp = D.missedPending || [];
+  const pendingList = (D.pending.length || mp.length) ? h('div', { class: 'list' }, mp.map(missedRow), D.pending.map(l => {
     const b = bal[l.name];
     const warn = b && ((l.type === T_CL && b.clBalance != null && b.clBalance < l.portion) || (l.type === T_EM && b.emLeft < l.portion));
     return h('div', { class: 'li' },
@@ -565,7 +670,7 @@ function renderLeaves() {
         h('td', { class: 'num' }, num(b.emLeft)),
         h('td', { class: 'num' }, num(b.wfh)),
         h('td', { class: 'num' + (b.unpaid ? ' flag' : '') }, num(b.unpaid))))))),
-    h('h2', {}, 'All requests this month'),
+    h('h2', {}, 'Leave & WFH requests this month'),
     D.month.length ? h('div', { class: 'tbl-wrap' }, h('table', {},
       h('thead', {}, h('tr', {}, ['Date', 'Name', 'Type', 'Days', 'Status', 'Pay', 'Reason', ''].map(t => h('th', {}, t)))),
       h('tbody', {}, D.month.map(l => h('tr', {},
@@ -577,7 +682,26 @@ function renderLeaves() {
           l.status !== 'Approved' ? h('button', { class: 'mini ok', onclick: e => decide(l, 'Approved', e.target) }, 'Approve') : null,
           l.status !== 'Rejected' ? h('button', { class: 'mini no', onclick: e => decide(l, 'Rejected', e.target) }, 'Reject') : null,
           h('button', { class: 'edit', style: 'font-size:12.5px', onclick: e => decide(l, 'Delete', e.target) }, 'Delete')))))))) :
-      h('div', { class: 'list' }, h('div', { class: 'empty' }, 'No requests this month.'))
+      h('div', { class: 'list' }, h('div', { class: 'empty' }, 'No requests this month.')),
+    h('h2', {}, 'Missed log-in requests this month'),
+    (D.missedMonth || []).length ? h('div', { class: 'tbl-wrap' }, h('table', {},
+      h('thead', {}, h('tr', {}, ['Date', 'Name', 'Log in', 'Log out', 'Status', 'Reason', ''].map(t => h('th', {}, t)))),
+      h('tbody', {}, D.missedMonth.map(m => h('tr', {},
+        h('td', {}, fmtDay(m.date)), h('td', {}, m.name), h('td', {}, m.inTime ? to12h(m.inTime) : '—'), h('td', {}, m.outTime ? to12h(m.outTime) : '—'),
+        h('td', {}, statusPill(m.status)), h('td', { class: 'note' }, m.reason || ''),
+        h('td', {}, h('div', { class: 'actions' },
+          m.status === 'Pending' ? h('button', { class: 'mini ok', onclick: e => decideMissed(m, 'Approved', e.target) }, 'Approve') : null,
+          m.status === 'Pending' ? h('button', { class: 'mini no', onclick: e => decideMissed(m, 'Rejected', e.target) }, 'Reject') : null,
+          h('button', { class: 'edit', style: 'font-size:12.5px', onclick: e => decideMissed(m, 'Delete', e.target) }, 'Delete')))))))) :
+      h('div', { class: 'list' }, h('div', { class: 'empty' }, 'No missed log-in requests this month.')),
+    h('div', { class: 'section-head' }, h('h2', {}, 'Holiday calendar')),
+    h('p', { class: 'note-line' }, 'To add or remove a holiday, edit the Holidays tab in the HR Google Sheet.'),
+    (D.holidays || []).length ? h('div', { class: 'tbl-wrap' }, h('table', {},
+      h('thead', {}, h('tr', {}, ['Date', 'Day', 'Holiday'].map(t => h('th', {}, t)))),
+      h('tbody', {}, D.holidays.map(x => h('tr', { style: x.date < ymd(new Date()) ? 'opacity:.45' : '' },
+        h('td', {}, new Date(x.date + 'T12:00:00+05:30').toLocaleDateString('en-IN', { timeZone: TZ, day: 'numeric', month: 'short', year: 'numeric' })),
+        h('td', {}, new Date(x.date + 'T12:00:00+05:30').toLocaleDateString('en-IN', { timeZone: TZ, weekday: 'long' })),
+        h('td', {}, x.name)))))) : h('div', { class: 'list' }, h('div', { class: 'empty' }, 'No holidays added yet.'))
   );
 }
 
@@ -587,14 +711,14 @@ function renderMonth() {
   const cols = [['Name', s => h('b', { style: 'font-weight:500' }, s.name)], ['Present', s => s.days], ['WFH', s => s.wfh],
     ['Hours', s => dur(s.hours * 60)], ['Late', s => s.late, s => s.late], ['CL', s => num(s.clUsed)], ['Emerg.', s => num(s.emUsed)],
     ['Unpaid leave', s => num(s.unpaidLeave), s => s.unpaidLeave], ['Absent', s => num(s.absent), s => s.absent],
-    ['Missed out', s => s.missingOut, s => s.missingOut], ['Loss of pay', s => dayWord(s.lop), s => s.lop]];
+    ['Missed log-out', s => s.missingOut, s => s.missingOut], ['Loss of pay', s => dayWord(s.lop), s => s.lop]];
   return h('div', {},
     h('div', { class: 'toolbar' },
       monthPicker(),
-      h('button', { class: 'sbtn b-main', onclick: () => editEntry(null) }, '+ Add punch'),
+      h('button', { class: 'sbtn b-main', onclick: () => editEntry(null) }, '+ Add log-in'),
       h('button', { class: 'sbtn b-soft', onclick: exportCSV }, 'Download CSV'),
       h('button', { class: 'sbtn b-soft', onclick: makeReport }, 'Make Sheet report')),
-    h('p', { class: 'note-line' }, M.workingDays + ' working days this month' + (M.holidays.length ? ' · Holidays: ' + M.holidays.map(x => fmtDay(x.date) + ' ' + x.name).join(', ') : '') + '. Absent = a working day with no punch and no approved leave.'),
+    h('p', { class: 'note-line' }, M.workingDays + ' working days this month' + (M.holidays.length ? ' · Holidays: ' + M.holidays.map(x => fmtDay(x.date) + ' ' + x.name).join(', ') : '') + '. Absent = a working day with no log-in and no approved leave.'),
     h('div', { class: 'tbl-wrap' }, h('table', {},
       h('thead', {}, h('tr', {}, cols.map((c, i) => h('th', { class: i ? 'num' : '' }, c[0])))),
       h('tbody', {}, M.summary.map(s => h('tr', {}, cols.map((c, i) => h('td', { class: (i ? 'num' : '') + (c[2] && c[2](s) ? ' flag' : '') }, c[1](s)))))))),
@@ -609,7 +733,7 @@ function renderMonth() {
         h('td', { class: 'num' + (s.deduction ? ' flag' : '') }, s.salary ? (s.deduction ? '− ' + rupees(s.deduction) : '₹0') : '—'),
         h('td', { class: 'num' }, s.salary ? h('b', { style: 'font-weight:600' }, rupees(s.net)) : '—')))))) :
       h('div', { class: 'list' }, h('div', { class: 'empty' }, 'Add each person’s monthly salary in the “Salary” tab of the HR Google Sheet to see pay and deductions here.')),
-    h('h2', {}, 'All punches'),
+    h('h2', {}, 'All log-ins'),
     M.records.length ? h('div', { class: 'tbl-wrap' }, h('table', {},
       h('thead', {}, h('tr', {}, ['Date', 'Name', 'Mode', 'In', 'Out', 'Break', 'Hours', 'Note', ''].map(t => h('th', {}, t)))),
       h('tbody', {}, M.records.map(r => h('tr', {},
@@ -620,7 +744,7 @@ function renderMonth() {
         h('td', {}, r.hours === '' ? '—' : dur(r.hours * 60)),
         h('td', { class: 'note' }, r.note || ''),
         h('td', {}, h('button', { class: 'edit', onclick: () => editEntry(r) }, 'Edit'))))))) :
-      h('div', { class: 'list' }, h('div', { class: 'empty' }, 'No punches this month yet.'))
+      h('div', { class: 'list' }, h('div', { class: 'empty' }, 'No log-ins this month yet.'))
   );
 }
 
@@ -637,24 +761,24 @@ function editEntry(r) {
   };
   const err = h('div', { class: 'err', style: 'margin-top:10px' });
   let m;
-  const save = h('button', { class: 'btn b-main' }, isNew ? 'Add punch' : 'Save changes');
+  const save = h('button', { class: 'btn b-main' }, isNew ? 'Add log-in' : 'Save changes');
   save.onclick = async () => {
     save.disabled = true; err.textContent = '';
     try {
       await api('adminSave', S.admin, { id: r ? r.id : '', date: f.date.value, name: f.name.value, inTime: f.inTime.value, outTime: f.outTime.value, breakMin: f.breakMin.value, note: f.note.value, mode: f.mode.value });
-      m.close(); toast(isNew ? 'Punch added' : 'Punch updated'); showAdmin();
+      m.close(); toast(isNew ? 'Log-in added' : 'Log-in updated'); showAdmin();
     } catch (e) { err.textContent = e.message; save.disabled = false; }
   };
   const del = isNew ? null : h('button', { class: 'btn b-line', style: 'color:var(--red)', onclick: async () => {
-    if (!confirm('Delete this punch for ' + r.name + ' on ' + fmtDay(r.date) + '? This cannot be undone.')) return;
-    try { await api('adminDelete', S.admin, r.id); m.close(); toast('Punch deleted'); showAdmin(); } catch (e) { err.textContent = e.message; }
-  } }, 'Delete punch');
+    if (!confirm('Delete this log-in for ' + r.name + ' on ' + fmtDay(r.date) + '? This cannot be undone.')) return;
+    try { await api('adminDelete', S.admin, r.id); m.close(); toast('Log-in deleted'); showAdmin(); } catch (e) { err.textContent = e.message; }
+  } }, 'Delete log-in');
   const L = (t, el) => [h('label', { class: 'lbl' }, t), el];
   m = modal(
-    h('h1', { style: 'font-size:20px' }, isNew ? 'Add a punch' : 'Fix punch'),
-    h('p', { class: 'muted' }, isNew ? 'For a day someone forgot to punch in.' : 'Correct a missed or wrong punch.'),
+    h('h1', { style: 'font-size:20px' }, isNew ? 'Add a log-in' : 'Fix log-in'),
+    h('p', { class: 'muted' }, isNew ? 'For a day someone forgot to log in.' : 'Correct a missed or wrong log-in.'),
     h('div', { class: 'row2' }, h('div', {}, L('Date', f.date)), h('div', {}, L('Team member', f.name))),
-    h('div', { class: 'row2' }, h('div', {}, L('Punch in', f.inTime)), h('div', {}, L('Punch out', f.outTime))),
+    h('div', { class: 'row2' }, h('div', {}, L('Log in', f.inTime)), h('div', {}, L('Log out', f.outTime))),
     h('div', { class: 'row2' }, h('div', {}, L('Break (minutes)', f.breakMin)), h('div', {}, L('Mode', f.mode))),
     L('Note', f.note),
     err, save, del,
@@ -664,10 +788,10 @@ function editEntry(r) {
 function exportCSV() {
   const M = S.month, q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
   const lines = [['Monthly summary', M.ym, M.workingDays + ' working days'], [],
-    ['Name', 'Days present', 'WFH days', 'Total hours', 'Late days', 'CL used', 'Emergency/Medical used', 'Unpaid leave', 'Absent', 'Missing punch-outs', 'Loss of pay (days)', 'CL balance', 'Monthly salary', 'Per-day pay', 'Deduction', 'Net pay']];
+    ['Name', 'Days present', 'WFH days', 'Total hours', 'Late days', 'CL used', 'Emergency/Medical used', 'Unpaid leave', 'Absent', 'Missing log-outs', 'Loss of pay (days)', 'CL balance', 'Monthly salary', 'Per-day pay', 'Deduction', 'Net pay']];
   M.summary.forEach(s => lines.push([s.name, s.days, s.wfh, s.hours, s.late, s.clUsed, s.emUsed, s.unpaidLeave, s.absent, s.missingOut, s.lop,
     s.clBalance == null ? '' : s.clBalance, s.salary || '', s.salary ? s.perDay : '', s.salary ? s.deduction : '', s.salary ? s.net : '']));
-  lines.push([], ['Date', 'Name', 'Mode', 'Punch in', 'Punch out', 'Break (min)', 'Hours', 'Late', 'Note']);
+  lines.push([], ['Date', 'Name', 'Mode', 'Log in', 'Log out', 'Break (min)', 'Hours', 'Late', 'Note']);
   M.records.forEach(r => lines.push([r.date, r.name, r.mode, fmtTime(r.inT), r.outT ? fmtTime(r.outT) : '', r.breakMin, r.hours, r.late, r.note]));
   const csv = '\ufeff' + lines.map(l => l.map(q).join(',')).join('\r\n');
   const a = h('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), download: 'Olico attendance ' + M.ym + '.csv' });
