@@ -145,6 +145,8 @@
   .hday{width:44px;flex:none;text-align:center;background:var(--maroon-l);color:var(--maroon);border-radius:10px;padding:5px 0;line-height:1.1}
   .hday b{display:block;font-size:17px;font-weight:600}
   .hday span{font-size:11px;font-weight:500;text-transform:uppercase}
+
+  textarea.need{border-color:var(--red);background:var(--red-l)}
 </style>
 </head>
 <body>
@@ -321,16 +323,27 @@ function showHome() {
   const onLeaveToday = !r && L.todayApproved.some(t => t !== T_WFH);
   const wfhApproved = L.todayApproved.indexOf(T_WFH) >= 0;
 
-  const noteBox = h('textarea', { id: 'note', rows: 3, maxlength: 300, placeholder: 'e.g. NOGRAV reel edits, Riga shoot planning…', value: r ? r.note : '' });
+  const noteBox = h('textarea', { id: 'note', rows: 3, maxlength: 300, placeholder: 'e.g. NOGRAV reel edits, Riga shoot planning…', value: r ? r.note : '', oninput: e => e.target.classList.remove('need') });
   const saved = h('div', { class: 'saved', id: 'saved' });
 
   const act = async (action, btn) => {
+    if (action === 'out' && noteBox.value.replace(/\s+/g, ' ').trim().length < (st.minReport || 10)) {
+      toast('Please fill in your work report before logging out.');
+      noteBox.classList.add('need'); noteBox.focus();
+      return;
+    }
     btn.disabled = true;
+    const label = btn.textContent;
     try {
-      S.status = await api('punch', S.me.name, S.me.pin, action, noteBox.value, S.mode);
+      let loc = null;
+      if (action === 'in' && S.mode === 'Office' && st.locationCheck) {
+        btn.textContent = 'Checking location\u2026';
+        loc = await getLoc();
+      }
+      S.status = await api('punch', S.me.name, S.me.pin, action, noteBox.value, S.mode, loc);
       toast({ in: S.mode === 'WFH' && !wfhApproved ? 'Logged in (WFH sent for approval)' : 'Logged in. Have a great day!', out: 'Logged out. See you tomorrow!', breakStart: 'Break started', breakEnd: 'Welcome back!' }[action]);
       showHome();
-    } catch (e) { toast(e.message); btn.disabled = false; }
+    } catch (e) { toast(e.message); btn.disabled = false; btn.textContent = label; }
   };
   const B = (label, cls, action) => { const b = h('button', { class: 'btn ' + cls }, label); b.onclick = () => act(action, b); return b; };
 
@@ -338,7 +351,8 @@ function showHome() {
   if (state === 'absent') {
     modeBox = h('div', {},
       h('div', { class: 'seg' }, ['Office', 'WFH'].map(m => h('button', { class: S.mode === m ? 'on' : '', onclick: () => { S.mode = m; showHome(); } }, m === 'WFH' ? 'Work from home' : 'Office'))),
-      S.mode === 'WFH' && !wfhApproved ? h('div', { class: 'hint' }, 'WFH needs approval. A request will go to the admin when you log in.') : null);
+      S.mode === 'WFH' && !wfhApproved ? h('div', { class: 'hint' }, 'WFH needs approval. A request will go to the admin when you log in.') :
+      S.mode === 'Office' && st.locationCheck ? h('div', { class: 'hint' }, '\ud83d\udccd Office log-in checks your location, so you can log in once you are at the office. Allow location when your phone asks.') : null);
     buttons = B('Log In', 'b-main', 'in');
   } else if (state === 'in') buttons = h('div', { class: 'row2' }, B('Start Break', 'b-soft', 'breakStart'), B('Log Out', 'b-main', 'out'));
   else if (state === 'break') buttons = h('div', { class: 'row2' }, B('End Break', 'b-green', 'breakEnd'), B('Log Out', 'b-line', 'out'));
@@ -351,7 +365,7 @@ function showHome() {
       try { S.status = await api('punch', S.me.name, S.me.pin, 'note', noteBox.value); saved.textContent = '✓ Saved'; setTimeout(() => saved.textContent = '', 2000); }
       catch (err) { toast(err.message); }
       e.target.disabled = false;
-    } }, 'Save note');
+    } }, 'Save report');
   }
 
   mount(h('div', { class: 'wrap' },
@@ -371,7 +385,8 @@ function showHome() {
         r.outT ? h('span', {}, 'Out ', h('b', {}, fmtTime(r.outT))) : null,
         h('span', {}, 'Breaks ', h('b', { id: 'brk' }, dur(r.breakMin + (r.breakSince && !r.outT ? (now - r.breakSince) / 60000 : 0))))) : null,
       modeBox,
-      h('label', { class: 'lbl', for: 'note' }, 'What are you working on today?'),
+      h('label', { class: 'lbl', for: 'note' }, 'Work report for today', h('span', { style: 'color:var(--red)' }, ' *')),
+      h('div', { class: 'hint', style: 'margin:-2px 0 8px' }, 'What did you work on? Required before you log out.'),
       noteBox, saveNote, saved,
       buttons,
       h('button', { class: 'link', style: 'display:block;margin:14px auto 0;font-size:13.5px', onclick: () => missedForm(null) }, 'Forgot to log in or out? Request a fix')
@@ -544,6 +559,19 @@ function holidayCard(hols) {
     box);
 }
 
+/** Current position {lat, lng, acc}; rejects with a friendly message. */
+function getLoc() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) return reject(new Error('This browser cannot share location. Try Chrome or Safari on your phone.'));
+    navigator.geolocation.getCurrentPosition(
+      p => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy || 0) }),
+      e => reject(new Error(e.code === 1
+        ? 'Location is blocked. Allow location for this site in your browser settings, then try again.'
+        : 'Could not get your location. Turn on location (GPS) and try again.')),
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+  });
+}
+
 function startTick() {
   stopTick();
   ticker = setInterval(() => {
@@ -610,8 +638,39 @@ function renderLive() {
           x.leave ? typeLabel(x.leave.type) + (x.leave.portion === 0.5 ? ' (half day)' : '') : 'Not logged in yet')),
       h('div', { class: 'r' },
         h('span', { class: 'pill p-' + x.state }, label[x.state]),
-        x.rec ? h('div', { class: 's', style: 'margin-top:4px' }, dur(workedMin(x.rec, now))) : null))))
+        x.rec ? h('div', { class: 's', style: 'margin-top:4px' }, dur(workedMin(x.rec, now))) : null)))),
+    officeCard(L.office || {})
   );
+}
+
+function officeCard(o) {
+  const set = o.lat && o.lng;
+  const radius = h('input', { class: 'inp', type: 'number', min: 30, max: 5000, step: 10, value: o.radius || 150, style: 'width:110px' });
+  const save = async (payload, btn, msg) => {
+    btn.disabled = true;
+    try { S.live = await api('adminSetOffice', S.admin, payload); toast(msg); showAdmin(); }
+    catch (e) { toast(e.message); btn.disabled = false; }
+  };
+  const here = h('button', { class: 'sbtn b-main' }, set ? 'Update to where I am now' : 'Set office location to where I am now');
+  here.onclick = async () => {
+    if (!confirm('Use your current location as the office? Do this only while you are inside the office.')) return;
+    here.disabled = true; here.textContent = 'Getting location\u2026';
+    try { const p = await getLoc(); here.disabled = false; await save({ lat: p.lat, lng: p.lng }, here, 'Office location saved (accuracy about ' + p.acc + ' m)'); }
+    catch (e) { toast(e.message); here.disabled = false; here.textContent = set ? 'Update to where I am now' : 'Set office location to where I am now'; }
+  };
+  return h('div', { class: 'card', style: 'margin-top:22px' },
+    h('div', { class: 'section-head', style: 'margin:0 0 6px' }, h('h2', {}, '\ud83d\udccd Office location check'),
+      h('span', { class: 'pill ' + (o.active ? 'p-in' : 'p-out') }, o.active ? 'On' : 'Off')),
+    h('p', { class: 'hint', style: 'margin-top:0' }, o.active
+      ? 'Office log-ins only work within ' + (o.radius || 150) + ' m of the office. Work from home log-ins are not checked (they need your approval anyway).'
+      : set ? 'The office location is saved but the check is switched off. Anyone can log in from anywhere.'
+      : 'Not set up yet. Stand inside the office and tap the button below. Until then anyone can log in from anywhere.'),
+    set ? h('p', { class: 'hint' }, 'Saved location: ', h('a', { href: 'https://www.google.com/maps?q=' + o.lat + ',' + o.lng, target: '_blank', rel: 'noopener', style: 'color:var(--maroon)' }, o.lat + ', ' + o.lng)) : null,
+    h('div', { class: 'toolbar', style: 'margin:12px 0 0' },
+      here,
+      set ? h('span', { class: 'muted', style: 'font-size:13px' }, 'Radius (m)') : null, set ? radius : null,
+      set ? h('button', { class: 'sbtn b-soft', onclick: e => save({ radius: radius.value }, e.target, 'Radius saved') }, 'Save radius') : null,
+      set ? h('button', { class: 'sbtn b-line', onclick: e => save({ on: !o.on }, e.target, o.on ? 'Location check switched off' : 'Location check switched on') }, o.on ? 'Switch off' : 'Switch on') : null));
 }
 
 async function decide(l, decision, btn) {
