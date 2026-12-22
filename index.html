@@ -638,8 +638,7 @@ function renderLive() {
           x.leave ? typeLabel(x.leave.type) + (x.leave.portion === 0.5 ? ' (half day)' : '') : 'Not logged in yet')),
       h('div', { class: 'r' },
         h('span', { class: 'pill p-' + x.state }, label[x.state]),
-        x.rec ? h('div', { class: 's', style: 'margin-top:4px' }, dur(workedMin(x.rec, now))) : null)))),
-    officeCard(L.office || {})
+        x.rec ? h('div', { class: 's', style: 'margin-top:4px' }, dur(workedMin(x.rec, now))) : null))))
   );
 }
 
